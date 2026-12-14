@@ -1,4 +1,4 @@
-# KARAOKE PARTY (Google Apps Script + Sheets + Bootstrap 5)
+# Sinthurak KARAOKE (Google Apps Script + Sheets + Bootstrap 5)
 
 เว็บคาราโอเกะที่มีหน้าจอหลักและรีโมตมือถือ ขอเพลงผ่าน QR Code, คิวเพลง, YouTube player, เอฟเฟกต์เสียงเชียร์ และธีมเทศกาล
 
