@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html><head><?!= include('head'); ?></head>
 <body class="kp-body">
-<nav class="navbar navbar-dark kp-nav px-3"><a class="navbar-brand fw-bold" href="#">🎤 KARAOKE PARTY</a><div class="d-flex gap-2"><span id="roomBadge" class="badge text-bg-light text-dark align-self-center">ยังไม่มีห้อง</span><a class="btn btn-sm btn-outline-light" href="?page=admin">ตั้งค่าระบบ</a></div></nav>
+<nav class="navbar navbar-dark kp-nav px-3"><a class="navbar-brand fw-bold" href="#">🎤Sinthurak KARAOKE</a><div class="d-flex gap-2"><span id="roomBadge" class="badge text-bg-light text-dark align-self-center">ยังไม่มีห้อง</span><a class="btn btn-sm btn-outline-light" href="?page=admin">ตั้งค่าระบบ</a></div></nav>
 <main class="container-fluid py-3"><div id="createPanel" class="text-center py-5"><div class="display-1">🎤</div><h1 class="fw-bold">พร้อมร้องหรือยัง?</h1><p class="text-secondary">สร้างห้องคาราโอเกะ แล้วแชร์ QR Code ให้เพื่อนขอเพลงจากมือถือ</p><div class="row justify-content-center"><div class="col-12 col-md-5"><input id="hostName" class="form-control form-control-lg mb-2" placeholder="ชื่อเจ้าของห้อง (ไม่บังคับ)"><button class="btn btn-primary btn-lg w-100" onclick="createRoom()">＋ สร้างห้องคาราโอเกะ</button></div></div></div>
 <div id="mainPanel" class="row g-3 d-none">
 <section class="col-12 col-xl-8"><div class="player-shell"><div id="player"></div><div id="playerPlaceholder" class="player-placeholder"><div class="display-2">🎶</div><h3>เลือกเพลงที่ต้องการร้อง</h3><p>ค้นหาเพลงหรือเพิ่มไฟล์จากเครื่อง</p></div></div>
