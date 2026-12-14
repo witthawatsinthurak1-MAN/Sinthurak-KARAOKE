@@ -1,37 +1,683 @@
 <!DOCTYPE html>
-<html><head><?!= include('head'); ?></head>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Sinthurak KARAOKE</title>
+  <link rel="icon" type="image/png" href="sinthurak%20karaoke.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Prompt', sans-serif; }
+    .kp-body { background: #090b18; color: #f5f6ff; min-height: 100vh; }
+    .kp-nav { background: linear-gradient(90deg, #12152b 0%, #1d153b 100%); border-bottom: 1px solid #392d6b; }
+    .kp-card { background: #151932; border: 1px solid #292e52; color: #f5f6ff; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+    .kp-card .form-control, .kp-card .form-select { background: #0d1125; border-color: #343a61; color: #fff; }
+    .kp-card .form-control::placeholder { color: #858ba9; }
+    .kp-logo { height: 48px; width: auto; object-fit: contain; filter: drop-shadow(0 0 8px rgba(255, 0, 204, 0.5)); }
+    .kp-hero-logo { width: 190px; max-width: 65vw; height: auto; filter: drop-shadow(0 8px 24px rgba(140, 107, 255, 0.55)); animation: floatLogo 3s ease-in-out infinite; }
+    @keyframes floatLogo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    .btn-gradient { background: linear-gradient(135deg, #ff9900, #ff007f); border: none; color: #fff; font-weight: 600; }
+    .btn-gradient:hover { filter: brightness(1.1); color: #fff; }
+    .player-shell { position: relative; background: #000; border-radius: 16px; overflow: hidden; aspect-ratio: 16/9; min-height: 220px; border: 1px solid #343a61; }
+    .player-shell iframe { width: 100%; height: 100%; position: absolute; inset: 0; }
+    .player-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: radial-gradient(circle, #27205a, #080b18); padding: 1rem; }
+    .song-item, .queue-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #292e52; }
+    .song-item img, .queue-item img { width: 90px; height: 55px; object-fit: cover; border-radius: 7px; flex-shrink: 0; }
+    .song-title { font-size: .9rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .queue-number { width: 25px; color: #aab0d5; font-weight: 700; text-align: center; flex-shrink: 0; }
+    .queue-list { max-height: 350px; overflow: auto; }
+    .qr-box { background: white; padding: 8px; width: max-content; border-radius: 12px; min-height: 166px; min-width: 166px; display: flex; align-items: center; justify-content: center; }
+    .grid-cheer { grid-template-columns: repeat(3, 1fr); display: grid; gap: 7px; }
+    .form-range::-webkit-slider-thumb { background: #ff007f; }
+    body[data-theme=christmas] { background: #10251e; }
+    body[data-theme=christmas] .kp-nav, body[data-theme=christmas] .kp-card { background: #173a2b; }
+    body[data-theme=songkran] { background: #08243a; }
+    body[data-theme=songkran] .kp-nav, body[data-theme=songkran] .kp-card { background: #104568; }
+    body[data-theme=newyear] { background: #241331; }
+    body[data-theme=newyear] .kp-nav, body[data-theme=newyear] .kp-card { background: #3b2052; }
+    @media(max-width: 576px) {
+      .song-item img, .queue-item img { width: 76px; height: 48px; }
+      .grid-cheer { grid-template-columns: 1fr; }
+      .player-shell { min-height: 190px; }
+    }
+  </style>
+</head>
 <body class="kp-body">
-<nav class="navbar navbar-dark kp-nav px-3"><a class="navbar-brand fw-bold" href="#">🎤Sinthurak KARAOKE</a><div class="d-flex gap-2"><span id="roomBadge" class="badge text-bg-light text-dark align-self-center">ยังไม่มีห้อง</span><a class="btn btn-sm btn-outline-light" href="?page=admin">ตั้งค่าระบบ</a></div></nav>
-<main class="container-fluid py-3"><div id="createPanel" class="text-center py-5"><div class="display-1">🎤</div><h1 class="fw-bold">พร้อมร้องหรือยัง?</h1><p class="text-secondary">สร้างห้องคาราโอเกะ แล้วแชร์ QR Code ให้เพื่อนขอเพลงจากมือถือ</p><div class="row justify-content-center"><div class="col-12 col-md-5"><input id="hostName" class="form-control form-control-lg mb-2" placeholder="ชื่อเจ้าของห้อง (ไม่บังคับ)"><button class="btn btn-primary btn-lg w-100" onclick="createRoom()">＋ สร้างห้องคาราโอเกะ</button></div></div></div>
-<div id="mainPanel" class="row g-3 d-none">
-<section class="col-12 col-xl-8"><div class="player-shell"><div id="player"></div><div id="playerPlaceholder" class="player-placeholder"><div class="display-2">🎶</div><h3>เลือกเพลงที่ต้องการร้อง</h3><p>ค้นหาเพลงหรือเพิ่มไฟล์จากเครื่อง</p></div></div>
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2"><div><div class="fw-bold" id="nowTitle">ยังไม่มีเพลงที่กำลังเล่น</div><small class="text-secondary" id="nowBy">KARAOKE PARTY</small></div><div class="btn-group"><button class="btn btn-outline-light" onclick="control('pause')">Ⅱ พัก</button><button class="btn btn-primary" onclick="control('play')">▶ เล่น</button><button class="btn btn-outline-light" onclick="control('next')">⏭ ข้าม</button><button class="btn btn-outline-danger" onclick="control('stop')">■ หยุด</button></div></div>
-<div class="card kp-card mt-3"><div class="card-body"><div class="d-flex justify-content-between"><label class="form-label">ระดับเสียง</label><span id="volumeLabel">80%</span></div><input type="range" class="form-range" min="0" max="100" value="80" id="volume" oninput="setVolume(this.value)"></div></div>
-<div class="card kp-card mt-3"><div class="card-body"><div class="d-flex justify-content-between align-items-center mb-2"><h5 class="mb-0">🎵 ค้นหาเพลง YouTube</h5><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="karaokeOnly" checked><label class="form-check-label" for="karaokeOnly">เฉพาะคาราโอเกะ</label></div></div><div class="input-group"><input id="query" class="form-control" placeholder="พิมพ์ชื่อเพลงหรือศิลปิน..." onkeydown="if(event.key==='Enter')searchSongs()"><button class="btn btn-primary" onclick="searchSongs()">ค้นหา</button></div><div id="searchResults" class="song-results mt-3"></div></div></div>
-<div class="card kp-card mt-3"><div class="card-body"><h5>📁 เล่นไฟล์จากเครื่อง</h5><input type="file" class="form-control" id="localFile" accept="audio/mpeg,audio/mp3,video/mp4,audio/mp4"><small class="text-secondary">ไฟล์จะเล่นเฉพาะเครื่องที่เลือก ไม่ส่งขึ้นเซิร์ฟเวอร์</small><audio id="localAudio" controls class="w-100 mt-2 d-none"></audio><video id="localVideo" controls class="w-100 mt-2 d-none" style="max-height:360px"></video><div class="d-flex gap-2 mt-2 flex-wrap"><button class="btn btn-sm btn-outline-info" onclick="toggleVocal()">🎙 ลดเสียงร้อง (ไฟล์เสียง)</button><button class="btn btn-sm btn-outline-light" onclick="toggleFullscreen()">⛶ เต็มจอ</button></div></div></div>
-</section>
-<aside class="col-12 col-xl-4"><div class="card kp-card h-100"><div class="card-body"><div class="d-flex justify-content-between align-items-center"><h5>📋 คิวเพลง</h5><span class="badge text-bg-primary" id="queueCount">0 เพลง</span></div><div id="queueList" class="queue-list"></div><hr><div class="text-center"><h6>📱 สแกนเพื่อขอเพลง</h6><div id="qr" class="qr-box mx-auto"></div><div class="mt-2 fw-bold" id="roomCodeText"></div><button class="btn btn-sm btn-outline-light mt-2" onclick="copyRemote()">คัดลอกลิงก์รีโมต</button></div><hr><h6>เสียงเชียร์</h6><div class="d-grid grid-cheer"><button class="btn btn-outline-light" onclick="control('cheer_clap')">👏 ปรบมือ</button><button class="btn btn-outline-light" onclick="control('cheer_yeah')">🎉 เย้!</button><button class="btn btn-outline-light" onclick="control('cheer_drum')">🥁 ตึ่งโป๊ะ</button></div><hr><h6>ธีมเทศกาล</h6><select class="form-select" id="themeSelect" onchange="setTheme(this.value)"><option value="neon">Dark Neon</option><option value="christmas">🎄 Christmas</option><option value="songkran">💦 Songkran</option><option value="newyear">🎉 New Year</option></select></div></div></aside></div></main>
-<audio id="cheerAudio" class="d-none"></audio>
-<?!= include('scripts'); ?>
+
+<!-- Navbar -->
+<nav class="navbar navbar-dark kp-nav px-3">
+  <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="?">
+    <img src="sinthurak%20karaoke.png" alt="Sinthurak KARAOKE" class="kp-logo">
+    <span>Sinthurak KARAOKE</span>
+  </a>
+  <div class="d-flex gap-2 align-items-center">
+    <span id="roomBadge" class="badge text-bg-light text-dark">ยังไม่มีห้อง</span>
+    <a id="navAdminBtn" class="btn btn-sm btn-outline-light" href="?page=admin">⚙️ ตั้งค่าระบบ</a>
+  </div>
+</nav>
+
+<!-- แถบแจ้งเตือนหากยังไม่ได้ตั้งค่า Backend URL -->
+<div id="setupAlert" class="container mt-3 d-none">
+  <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 mb-0">
+    <span>⚠️ ยังไม่ได้เชื่อมต่อ <b>Google Apps Script Web App URL</b> กรุณาตั้งค่าก่อนใช้งาน</span>
+    <a href="?page=admin" class="btn btn-sm btn-dark">ไปหน้าตั้งค่า</a>
+  </div>
+</div>
+
+<!-- ==================== VIEW 1: หน้าจอหลัก (HOST) ==================== -->
+<main id="hostView" class="container-fluid py-3 d-none">
+  <div id="createPanel" class="text-center py-4">
+    <img src="sinthurak%20karaoke.png" alt="Sinthurak KARAOKE" class="kp-hero-logo mb-3">
+    <h1 class="fw-bold">พร้อมร้องหรือยัง?</h1>
+    <p class="text-secondary">สร้างห้องคาราโอเกะ แล้วแชร์ QR Code ให้เพื่อนสแกนขอเพลงจากมือถือ</p>
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-5 col-lg-4">
+        <input id="hostName" class="form-control form-control-lg mb-2" placeholder="ชื่อเจ้าของห้อง (ไม่บังคับ)">
+        <button id="btnCreateRoom" class="btn btn-gradient btn-lg w-100 mb-3" onclick="createRoom()">＋ สร้างห้องคาราโอเกะ</button>
+        <div class="input-group">
+          <input id="joinCodeInput" class="form-control text-uppercase" maxlength="6" placeholder="หรือใส่รหัสห้องเดิม">
+          <button class="btn btn-outline-light" onclick="joinExistingRoom()">เข้าห้อง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mainPanel" class="row g-3 d-none">
+    <section class="col-12 col-xl-8">
+      <div class="player-shell">
+        <div id="player"></div>
+        <div id="playerPlaceholder" class="player-placeholder">
+          <img src="sinthurak%20karaoke.png" alt="Logo" style="width:110px" class="mb-2">
+          <h3>เลือกเพลงที่ต้องการร้อง</h3>
+          <p class="text-secondary mb-0">ค้นหาเพลงจาก YouTube, สแกน QR ขอเพลง หรือเลือกไฟล์จากเครื่อง</p>
+        </div>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+        <div>
+          <div class="fw-bold fs-5" id="nowTitle">ยังไม่มีเพลงที่กำลังเล่น</div>
+          <small class="text-secondary" id="nowBy">Sinthurak KARAOKE</small>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-outline-light" onclick="control('pause')">Ⅱ พัก</button>
+          <button class="btn btn-primary" onclick="control('play')">▶ เล่น</button>
+          <button class="btn btn-outline-light" onclick="control('next')">⏭ ข้าม</button>
+          <button class="btn btn-outline-danger" onclick="control('stop')">■ หยุด</button>
+        </div>
+      </div>
+
+      <div class="card kp-card mt-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between">
+            <label class="form-label mb-1">ระดับเสียง</label>
+            <span id="volumeLabel">80%</span>
+          </div>
+          <input type="range" class="form-range" min="0" max="100" value="80" id="volume" oninput="setVolume(this.value)">
+        </div>
+      </div>
+
+      <div class="card kp-card mt-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">🎵 ค้นหาเพลง YouTube</h5>
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="karaokeOnly" checked>
+              <label class="form-check-label" for="karaokeOnly">เฉพาะคาราโอเกะ</label>
+            </div>
+          </div>
+          <div class="input-group">
+            <input id="query" class="form-control" placeholder="พิมพ์ชื่อเพลงหรือศิลปิน..." onkeydown="if(event.key==='Enter')searchSongs()">
+            <button class="btn btn-gradient" onclick="searchSongs()">ค้นหา</button>
+          </div>
+          <div id="searchResults" class="song-results mt-3"></div>
+        </div>
+      </div>
+
+      <div class="card kp-card mt-3">
+        <div class="card-body">
+          <h5>📁 เล่นไฟล์จากเครื่อง</h5>
+          <input type="file" class="form-control" id="localFile" accept="audio/mpeg,audio/mp3,video/mp4,audio/mp4">
+          <small class="text-secondary">ไฟล์จะเล่นเฉพาะเครื่องที่เลือก ไม่ส่งขึ้นเซิร์ฟเวอร์</small>
+          <audio id="localAudio" controls class="w-100 mt-2 d-none"></audio>
+          <video id="localVideo" controls class="w-100 mt-2 d-none" style="max-height:360px"></video>
+          <div class="d-flex gap-2 mt-2 flex-wrap">
+            <button class="btn btn-sm btn-outline-info" onclick="toggleVocal()">🎙 ลดเสียงร้อง (ไฟล์เสียง)</button>
+            <button class="btn btn-sm btn-outline-light" onclick="toggleFullscreen()">⛶ เต็มจอ</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="col-12 col-xl-4">
+      <div class="card kp-card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">📋 คิวเพลง</h5>
+            <span class="badge text-bg-primary" id="queueCount">0 เพลง</span>
+          </div>
+          <div id="queueList" class="queue-list"></div>
+          <hr>
+          <div class="text-center">
+            <h6>📱 สแกนเพื่อขอเพลง</h6>
+            <div id="qr" class="qr-box mx-auto"></div>
+            <div class="mt-2 fw-bold fs-5 text-warning" id="roomCodeText"></div>
+            <button class="btn btn-sm btn-outline-light mt-2" onclick="copyRemote()">คัดลอกลิงก์รีโมต</button>
+          </div>
+          <hr>
+          <h6>เสียงเชียร์</h6>
+          <div class="d-grid grid-cheer">
+            <button class="btn btn-outline-light" onclick="control('cheer_clap')">👏 ปรบมือ</button>
+            <button class="btn btn-outline-light" onclick="control('cheer_yeah')">🎉 เย้!</button>
+            <button class="btn btn-outline-light" onclick="control('cheer_drum')">🥁 ตึ่งโป๊ะ</button>
+          </div>
+          <hr>
+          <h6>ธีมเทศกาล</h6>
+          <select class="form-select" id="themeSelect" onchange="setTheme(this.value)">
+            <option value="neon">Dark Neon</option>
+            <option value="christmas">🎄 Christmas</option>
+            <option value="songkran">💦 Songkran</option>
+            <option value="newyear">🎉 New Year</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- ==================== VIEW 2: รีโมตมือถือ (REMOTE) ==================== -->
+<main id="remoteView" class="container py-3 d-none" style="max-width:600px">
+  <div class="card kp-card">
+    <div class="card-body">
+      <h4>📱 ขอเพลง</h4>
+      <label class="form-label">ชื่อเล่นของคุณ</label>
+      <input id="rNickname" class="form-control mb-2" maxlength="40" placeholder="เช่น น้องฝน">
+      <div class="input-group">
+        <input id="rQuery" class="form-control" placeholder="ค้นหาชื่อเพลง..." onkeydown="if(event.key==='Enter')remoteSearch()">
+        <button class="btn btn-gradient" onclick="remoteSearch()">ค้นหา</button>
+      </div>
+      <div class="form-check form-switch mt-2">
+        <input id="rOnly" class="form-check-input" type="checkbox" checked>
+        <label class="form-check-label" for="rOnly">เฉพาะเพลงคาราโอเกะ</label>
+      </div>
+      <div id="rResults" class="mt-3"></div>
+    </div>
+  </div>
+
+  <div class="card kp-card mt-3">
+    <div class="card-body">
+      <h5>🎛 ควบคุมห้อง</h5>
+      <div class="d-grid grid-cheer">
+        <button class="btn btn-outline-light" onclick="remoteCmd('pause')">Ⅱ พักเพลง</button>
+        <button class="btn btn-outline-light" onclick="remoteCmd('play')">▶ เล่นต่อ</button>
+        <button class="btn btn-outline-danger" onclick="remoteCmd('next')">⏭ ข้ามเพลง</button>
+        <button class="btn btn-outline-danger" onclick="remoteCmd('stop')">■ หยุด</button>
+      </div>
+      <label class="form-label mt-3">ระดับเสียง <span id="rVolText">80%</span></label>
+      <input type="range" class="form-range" min="0" max="100" value="80" oninput="document.getElementById('rVolText').textContent=this.value+'%';clearTimeout(window.vt);window.vt=setTimeout(()=>apiCall('controlRoom',{roomCode:ROOM,cmd:'volume',value:this.value}),250)">
+    </div>
+  </div>
+
+  <div class="card kp-card mt-3">
+    <div class="card-body">
+      <h5>👏 ส่งเสียงเชียร์</h5>
+      <div class="d-grid grid-cheer">
+        <button class="btn btn-outline-light" onclick="remoteCmd('cheer_clap')">👏 ปรบมือ</button>
+        <button class="btn btn-outline-light" onclick="remoteCmd('cheer_yeah')">🎉 เย้!</button>
+        <button class="btn btn-outline-light" onclick="remoteCmd('cheer_drum')">🥁 ตึ่งโป๊ะ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card kp-card mt-3">
+    <div class="card-body">
+      <h5>📋 คิวเพลง</h5>
+      <div id="rQueue"></div>
+    </div>
+  </div>
+  <div id="rStatus" class="small text-center text-secondary mt-3">กำลังเชื่อมต่อ...</div>
+</main>
+
+<!-- ==================== VIEW 3: ตั้งค่าระบบ (ADMIN) ==================== -->
+<main id="adminView" class="container py-4 d-none" style="max-width:760px">
+  <h2>⚙️ ตั้งค่าระบบ Sinthurak KARAOKE</h2>
+
+  <div class="card kp-card mt-3">
+    <div class="card-body">
+      <h5>1. เชื่อมต่อ Google Apps Script Web App URL</h5>
+      <p class="text-secondary small">วางลิงก์ Web App ที่ได้จากการ Deploy Google Apps Script (ลงท้ายด้วย <code>/exec</code>) ระบบจะจำค่านี้ไว้ในเบราว์เซอร์และแนบไปกับ QR Code รีโมตให้อัตโนมัติ</p>
+      <input id="gasUrlInput" type="url" class="form-control mb-2" placeholder="https://script.google.com/macros/s/...../exec">
+      <button class="btn btn-gradient" onclick="saveGasUrl()">บันทึก Web App URL</button>
+    </div>
+  </div>
+
+  <div class="card kp-card mt-3">
+    <div class="card-body">
+      <h5>2. ตั้งค่า YouTube Data API Key (บันทึกเข้า Google Apps Script)</h5>
+      <p class="text-secondary small">สร้าง API Key ใน Google Cloud Console และเปิด YouTube Data API v3 ก่อน จากนั้นตั้ง Script Property ชื่อ <code>KP_ADMIN_PIN</code> ใน Apps Script</p>
+      <input id="apiKeyInput" type="password" class="form-control mb-2" placeholder="วาง YouTube API Key">
+      <input id="adminPinInput" type="password" class="form-control mb-2" placeholder="รหัสผู้ดูแล (KP_ADMIN_PIN)">
+      <button class="btn btn-primary" onclick="saveApiKey()">บันทึก API Key</button>
+    </div>
+  </div>
+
+  <div class="card kp-card mt-3">
+    <div class="card-body">
+      <h5>3. ตรวจสอบการเชื่อมต่อฐานข้อมูล</h5>
+      <button class="btn btn-outline-light" onclick="checkStats()">ตรวจสอบสถานะ</button>
+      <pre id="statsOut" class="mt-3 text-info mb-0"></pre>
+    </div>
+  </div>
+
+  <a href="?" class="btn btn-outline-light mt-3">← กลับหน้าคาราโอเกะ</a>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-let ROOM='', REMOTE_URL='', player=null, lastCommandAt='', currentId='', pollTimer=null, localUrl=null, audioCtx=null, vocalOn=false;
-function createRoom(){const name=document.getElementById('hostName').value; google.script.run.withSuccessHandler(r=>{ROOM=r.roomCode;REMOTE_URL=r.remoteUrl;document.getElementById('createPanel').classList.add('d-none');document.getElementById('mainPanel').classList.remove('d-none');document.getElementById('roomBadge').textContent='ROOM '+ROOM;document.getElementById('roomCodeText').textContent='รหัสห้อง '+ROOM;new QRCode(document.getElementById('qr'),{text:REMOTE_URL,width:150,height:150});loadYouTube();refresh();pollTimer=setInterval(refresh,2000);}).withFailureHandler(showError).createRoom(name);}
-function loadYouTube(){if(window.YT&&YT.Player){initPlayer();return;}let s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);window.onYouTubeIframeAPIReady=initPlayer;}
-function initPlayer(){player=new YT.Player('player',{height:'100%',width:'100%',videoId:'',playerVars:{autoplay:0,controls:1,rel:0,modestbranding:1},events:{onReady:()=>{},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)google.script.run.withSuccessHandler(r=>{if(r.videoId)playVideo(r.videoId,r.title,r.requestedBy);}).withFailureHandler(showError).claimNextSong(ROOM);}}});}
-function playVideo(id,title,by){if(!player||!player.loadVideoById)return;currentId=id;document.getElementById('playerPlaceholder').classList.add('d-none');document.getElementById('nowTitle').textContent=title||'กำลังเล่น';document.getElementById('nowBy').textContent='ขอโดย '+(by||'');player.loadVideoById(id);}
-function refresh(){if(!ROOM)return;google.script.run.withSuccessHandler(s=>{renderQueue(s.queue||[]);const r=s.room;if(r.currentVideoId&&r.currentVideoId!==currentId){playVideo(r.currentVideoId,r.currentTitle,r.currentBy);}if(r.lastCommand&&String(r.commandAt)!==lastCommandAt){lastCommandAt=String(r.commandAt);handleCommand(r.lastCommand,r.volume);}document.getElementById('volume').value=r.volume;document.getElementById('volumeLabel').textContent=r.volume+'%';}).withFailureHandler(showError).getRoomState(ROOM);}
-function handleCommand(cmd,vol){if(player&&player.setVolume)player.setVolume(Number(vol));if(cmd==='pause'&&player&&player.pauseVideo)player.pauseVideo();if(cmd==='play'&&player&&player.playVideo)player.playVideo();if(cmd==='next'){if(player&&player.stopVideo)player.stopVideo();google.script.run.withSuccessHandler(r=>{if(r.videoId)playVideo(r.videoId,r.title,r.requestedBy);else{currentId='';document.getElementById('playerPlaceholder').classList.remove('d-none');document.getElementById('nowTitle').textContent='คิวเพลงหมดแล้ว';}}).withFailureHandler(showError).claimNextSong(ROOM);}if(cmd==='stop'){if(player&&player.stopVideo)player.stopVideo();currentId='';document.getElementById('playerPlaceholder').classList.remove('d-none');}if(cmd.startsWith('cheer_'))playCheer(cmd);}
-function control(action){google.script.run.withSuccessHandler(()=>refresh()).withFailureHandler(showError).controlRoom(ROOM,action);}
-function setVolume(v){document.getElementById('volumeLabel').textContent=v+'%';if(player&&player.setVolume)player.setVolume(Number(v));google.script.run.withFailureHandler(showError).controlRoom(ROOM,'volume',v);}
-function searchSongs(){const q=document.getElementById('query').value.trim();if(!q)return;const box=document.getElementById('searchResults');box.innerHTML='<div class="text-secondary">กำลังค้นหา...</div>';google.script.run.withSuccessHandler(items=>{box.innerHTML='';if(!items.length){box.textContent='ไม่พบเพลง';return;}items.forEach(song=>{const el=document.createElement('div');el.className='song-item';el.innerHTML=`<img src="${escapeHtml(song.thumbnail)}"><div class="flex-grow-1"><div class="fw-semibold song-title">${escapeHtml(song.title)}</div><small class="text-secondary">${escapeHtml(song.channel)}</small></div><button class="btn btn-sm btn-primary">＋ คิว</button>`;el.querySelector('button').onclick=()=>{google.script.run.withSuccessHandler(()=>{el.querySelector('button').textContent='เพิ่มแล้ว';el.querySelector('button').disabled=true;refresh();}).withFailureHandler(showError).addSong(ROOM,song,'เจ้าของห้อง');};box.appendChild(el);});}).withFailureHandler(showError).searchSongs(q,document.getElementById('karaokeOnly').checked);}
-function renderQueue(q){document.getElementById('queueCount').textContent=q.length+' เพลง';const box=document.getElementById('queueList');box.innerHTML='';if(!q.length){box.innerHTML='<p class="text-secondary text-center py-3">ยังไม่มีเพลงในคิว</p>';return;}q.forEach((s,i)=>{const el=document.createElement('div');el.className='queue-item';el.innerHTML=`<span class="queue-number">${i+1}</span><img src="${escapeHtml(s.thumbnail)}"><div class="flex-grow-1"><div class="song-title">${escapeHtml(s.title)}</div><small class="text-secondary">โดย ${escapeHtml(s.requestedBy)}</small></div>`;box.appendChild(el);});}
-function playCheer(kind){const ctx=audioCtx||(audioCtx=new(window.AudioContext||window.webkitAudioContext)());const patterns={cheer_clap:[{f:180,d:.08,t:'noise'},{f:220,d:.08,t:'noise'},{f:190,d:.08,t:'noise'}],cheer_yeah:[{f:660,d:.15},{f:880,d:.2},{f:1040,d:.3}],cheer_drum:[{f:100,d:.22},{f:65,d:.28}]};let t=ctx.currentTime;(patterns[kind]||[]).forEach((p,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=p.f;g.gain.setValueAtTime(.0001,t+i*.13);g.gain.exponentialRampToValueAtTime(.25,t+i*.13+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.13+p.d);o.connect(g);g.connect(ctx.destination);o.start(t+i*.13);o.stop(t+i*.13+p.d+.02);});}
-function setTheme(t){document.body.dataset.theme=t;localStorage.setItem('kp-theme',t);}
-function copyRemote(){navigator.clipboard.writeText(REMOTE_URL).then(()=>alert('คัดลอกลิงก์แล้ว')).catch(()=>prompt('คัดลอกลิงก์นี้',REMOTE_URL));}
-function toggleFullscreen(){const el=document.querySelector('.player-shell');if(!document.fullscreenElement)el.requestFullscreen?.();else document.exitFullscreen?.();}
-document.getElementById('localFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;if(localUrl)URL.revokeObjectURL(localUrl);localUrl=URL.createObjectURL(f);const isVideo=f.type.startsWith('video/');document.getElementById('localVideo').classList.toggle('d-none',!isVideo);document.getElementById('localAudio').classList.toggle('d-none',isVideo);const el=document.getElementById(isVideo?'localVideo':'localAudio');el.src=localUrl;el.play();if(player&&player.pauseVideo)player.pauseVideo();});
-function toggleVocal(){const a=document.getElementById('localAudio');if(!a.src){alert('กรุณาเลือกไฟล์ MP3 ก่อน');return;}if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(!a._source){try{a._source=audioCtx.createMediaElementSource(a);const split=audioCtx.createChannelSplitter(2),merge=audioCtx.createChannelMerger(2),l=audioCtx.createGain(),r=audioCtx.createGain();r.gain.value=-1;a._source.connect(split);split.connect(l,0);split.connect(r,1);l.connect(merge,0,0);r.connect(merge,0,0);merge.connect(audioCtx.destination);a._vocalGraph=true;}catch(err){alert('เบราว์เซอร์ไม่รองรับการประมวลผลไฟล์นี้');return;}}vocalOn=!vocalOn;if(a._vocalGraph){/* center cancellation is applied in this graph */}alert('เปิดการลดเสียงร้องแบบ Center Cancellation แล้ว (ผลขึ้นกับมิกซ์เสียงต้นฉบับ)');}
-function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function showError(e){alert(e&&e.message?e.message:e);}
-const savedTheme=localStorage.getItem('kp-theme');if(savedTheme)setTheme(savedTheme);
-</script></body></html>
+  // *** หากต้องการฝัง Web App URL แบบถาวร ให้ใส่ลิงก์ /exec ตรงนี้ ***
+  const DEFAULT_GAS_URL = "";
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const PAGE = urlParams.get('page') || 'index';
+  let ROOM = (urlParams.get('room') || '').toUpperCase();
+  if (urlParams.get('api')) {
+    localStorage.setItem('kp_gas_url', urlParams.get('api'));
+  }
+
+  let GAS_URL = localStorage.getItem('kp_gas_url') || DEFAULT_GAS_URL;
+  let REMOTE_URL = '', player = null, lastCommandAt = '', currentId = '', pollTimer = null, localUrl = null, audioCtx = null, vocalOn = false;
+
+  // เรียก API ไปยัง Google Apps Script
+  async function apiCall(action, payload = {}) {
+    if (!GAS_URL) throw new Error('ยังไม่ได้ตั้งค่า Google Apps Script Web App URL กรุณาไปที่หน้าตั้งค่าระบบ (⚙️)');
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, ...payload })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'เกิดข้อผิดพลาดจากเซิร์ฟเวอร์');
+    return json.data;
+  }
+
+  // เริ่มต้นหน้าเว็บตามโหมด (index / remote / admin)
+  function initApp() {
+    const savedTheme = localStorage.getItem('kp-theme');
+    if (savedTheme) setTheme(savedTheme);
+
+    if (!GAS_URL && PAGE !== 'admin') {
+      document.getElementById('setupAlert').classList.remove('d-none');
+    }
+
+    if (PAGE === 'admin') {
+      document.getElementById('adminView').classList.remove('d-none');
+      document.getElementById('gasUrlInput').value = GAS_URL;
+    } else if (PAGE === 'remote') {
+      document.getElementById('remoteView').classList.remove('d-none');
+      document.getElementById('navAdminBtn').classList.add('d-none');
+      document.getElementById('roomBadge').textContent = 'ห้อง ' + ROOM;
+      document.getElementById('rStatus').textContent = 'เชื่อมต่อห้อง ' + ROOM;
+      remoteRefresh();
+      setInterval(remoteRefresh, 2500);
+    } else {
+      document.getElementById('hostView').classList.remove('d-none');
+      if (ROOM) {
+        document.getElementById('joinCodeInput').value = ROOM;
+        joinExistingRoom();
+      }
+    }
+  }
+
+  // ==================== ADMIN FUNCTIONS ====================
+  function saveGasUrl() {
+    const u = document.getElementById('gasUrlInput').value.trim();
+    if (!u.startsWith('https://script.google.com/')) {
+      alert('กรุณากรอก URL ที่ขึ้นต้นด้วย https://script.google.com/ และลงท้ายด้วย /exec');
+      return;
+    }
+    localStorage.setItem('kp_gas_url', u);
+    GAS_URL = u;
+    alert('บันทึก Web App URL เรียบร้อยแล้ว');
+  }
+
+  async function saveApiKey() {
+    try {
+      const msg = await apiCall('setYouTubeApiKey', {
+        key: document.getElementById('apiKeyInput').value,
+        adminPin: document.getElementById('adminPinInput').value
+      });
+      alert(msg);
+    } catch (e) { showError(e); }
+  }
+
+  async function checkStats() {
+    const out = document.getElementById('statsOut');
+    out.textContent = 'กำลังตรวจสอบ...';
+    try {
+      const data = await apiCall('adminStats');
+      out.textContent = 'เชื่อมต่อสำเร็จ!\n' + JSON.stringify(data, null, 2);
+    } catch (e) { out.textContent = 'ข้อผิดพลาด: ' + e.message; }
+  }
+
+  // ==================== HOST FUNCTIONS ====================
+  function buildRemoteUrl(roomCode) {
+    const base = window.location.origin + window.location.pathname;
+    return `${base}?page=remote&room=${roomCode}&api=${encodeURIComponent(GAS_URL)}`;
+  }
+
+  async function createRoom() {
+    const btn = document.getElementById('btnCreateRoom');
+    btn.disabled = true; btn.textContent = 'กำลังสร้างห้อง...';
+    try {
+      const name = document.getElementById('hostName').value;
+      const r = await apiCall('createRoom', { hostName: name, baseUrl: window.location.origin + window.location.pathname });
+      enterRoom(r.roomCode);
+    } catch (e) {
+      showError(e);
+    } finally {
+      btn.disabled = false; btn.textContent = '＋ สร้างห้องคาราโอเกะ';
+    }
+  }
+
+  async function joinExistingRoom() {
+    const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+    if (!code) return;
+    try {
+      await apiCall('getRoomState', { roomCode: code });
+      enterRoom(code);
+    } catch (e) { showError(e); }
+  }
+
+  function enterRoom(code) {
+    ROOM = code;
+    REMOTE_URL = buildRemoteUrl(ROOM);
+    document.getElementById('createPanel').classList.add('d-none');
+    document.getElementById('mainPanel').classList.remove('d-none');
+    document.getElementById('roomBadge').textContent = 'ROOM ' + ROOM;
+    document.getElementById('roomCodeText').textContent = 'รหัสห้อง ' + ROOM;
+    const qrBox = document.getElementById('qr');
+    qrBox.innerHTML = '';
+    new QRCode(qrBox, { text: REMOTE_URL, width: 150, height: 150 });
+    loadYouTube();
+    refresh();
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(refresh, 2500);
+  }
+
+  function loadYouTube() {
+    if (window.YT && YT.Player) { initPlayer(); return; }
+    let s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(s);
+    window.onYouTubeIframeAPIReady = initPlayer;
+  }
+
+  function initPlayer() {
+    player = new YT.Player('player', {
+      height: '100%', width: '100%', videoId: '',
+      playerVars: { autoplay: 1, controls: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onStateChange: async e => {
+          if (e.data === YT.PlayerState.ENDED) {
+            try {
+              const r = await apiCall('claimNextSong', { roomCode: ROOM });
+              if (r.videoId) playVideo(r.videoId, r.title, r.requestedBy);
+              else {
+                currentId = '';
+                document.getElementById('playerPlaceholder').classList.remove('d-none');
+                document.getElementById('nowTitle').textContent = 'คิวเพลงหมดแล้ว';
+              }
+            } catch (err) { showError(err); }
+          }
+        }
+      }
+    });
+  }
+
+  function playVideo(id, title, by) {
+    if (!player || !player.loadVideoById) return;
+    currentId = id;
+    document.getElementById('playerPlaceholder').classList.add('d-none');
+    document.getElementById('nowTitle').textContent = title || 'กำลังเล่น';
+    document.getElementById('nowBy').textContent = 'ขอโดย ' + (by || '');
+    player.loadVideoById(id);
+  }
+
+  async function refresh() {
+    if (!ROOM) return;
+    try {
+      const s = await apiCall('getRoomState', { roomCode: ROOM });
+      const queue = s.queue || [];
+      const r = s.room;
+      renderQueue(queue);
+
+      // เล่นเพลงแรกอัตโนมัติถ้าห้องว่างอยู่แต่มีคิวเพลงเข้ามา
+      if (!r.currentVideoId && queue.length > 0 && r.status === 'idle') {
+        const next = await apiCall('claimNextSong', { roomCode: ROOM });
+        if (next.videoId) playVideo(next.videoId, next.title, next.requestedBy);
+        return;
+      }
+
+      if (r.currentVideoId && r.currentVideoId !== currentId) {
+        playVideo(r.currentVideoId, r.currentTitle, r.currentBy);
+      }
+      if (r.lastCommand && String(r.commandAt) !== lastCommandAt) {
+        lastCommandAt = String(r.commandAt);
+        handleCommand(r.lastCommand, r.volume);
+      }
+      document.getElementById('volume').value = r.volume;
+      document.getElementById('volumeLabel').textContent = r.volume + '%';
+    } catch (e) { console.error(e); }
+  }
+
+  async function handleCommand(cmd, vol) {
+    if (player && player.setVolume) player.setVolume(Number(vol));
+    if (cmd === 'pause' && player && player.pauseVideo) player.pauseVideo();
+    if (cmd === 'play' && player && player.playVideo) player.playVideo();
+    if (cmd === 'next') {
+      if (player && player.stopVideo) player.stopVideo();
+      try {
+        const r = await apiCall('claimNextSong', { roomCode: ROOM });
+        if (r.videoId) playVideo(r.videoId, r.title, r.requestedBy);
+        else {
+          currentId = '';
+          document.getElementById('playerPlaceholder').classList.remove('d-none');
+          document.getElementById('nowTitle').textContent = 'คิวเพลงหมดแล้ว';
+        }
+      } catch (e) { showError(e); }
+    }
+    if (cmd === 'stop') {
+      if (player && player.stopVideo) player.stopVideo();
+      currentId = '';
+      document.getElementById('playerPlaceholder').classList.remove('d-none');
+      document.getElementById('nowTitle').textContent = 'หยุดเล่นเพลงแล้ว';
+    }
+    if (cmd.startsWith('cheer_')) playCheer(cmd);
+  }
+
+  async function control(action) {
+    try {
+      await apiCall('controlRoom', { roomCode: ROOM, cmd: action });
+      refresh();
+    } catch (e) { showError(e); }
+  }
+
+  function setVolume(v) {
+    document.getElementById('volumeLabel').textContent = v + '%';
+    if (player && player.setVolume) player.setVolume(Number(v));
+    clearTimeout(window.hostVolTimer);
+    window.hostVolTimer = setTimeout(() => {
+      apiCall('controlRoom', { roomCode: ROOM, cmd: 'volume', value: v }).catch(console.error);
+    }, 300);
+  }
+
+  async function searchSongs() {
+    const q = document.getElementById('query').value.trim();
+    if (!q) return;
+    const box = document.getElementById('searchResults');
+    box.innerHTML = '<div class="text-secondary">กำลังค้นหา...</div>';
+    try {
+      const items = await apiCall('searchSongs', { query: q, karaokeOnly: document.getElementById('karaokeOnly').checked });
+      box.innerHTML = '';
+      if (!items.length) { box.textContent = 'ไม่พบเพลง'; return; }
+      items.forEach(song => {
+        const el = document.createElement('div');
+        el.className = 'song-item';
+        el.innerHTML = `<img src="${escapeHtml(song.thumbnail)}"><div class="flex-grow-1"><div class="fw-semibold song-title">${escapeHtml(song.title)}</div><small class="text-secondary">${escapeHtml(song.channel)}</small></div><button class="btn btn-sm btn-gradient">＋ คิว</button>`;
+        el.querySelector('button').onclick = async () => {
+          const btn = el.querySelector('button');
+          btn.disabled = true;
+          try {
+            await apiCall('addSong', { roomCode: ROOM, song, requestedBy: 'เจ้าของห้อง' });
+            btn.textContent = 'เพิ่มแล้ว';
+            refresh();
+          } catch (err) { btn.disabled = false; showError(err); }
+        };
+        box.appendChild(el);
+      });
+    } catch (e) { box.innerHTML = ''; showError(e); }
+  }
+
+  function renderQueue(q) {
+    document.getElementById('queueCount').textContent = q.length + ' เพลง';
+    const box = document.getElementById('queueList');
+    box.innerHTML = '';
+    if (!q.length) {
+      box.innerHTML = '<p class="text-secondary text-center py-3 mb-0">ยังไม่มีเพลงในคิว</p>';
+      return;
+    }
+    q.forEach((s, i) => {
+      const el = document.createElement('div');
+      el.className = 'queue-item';
+      el.innerHTML = `<span class="queue-number">${i + 1}</span><img src="${escapeHtml(s.thumbnail)}"><div class="flex-grow-1"><div class="song-title">${escapeHtml(s.title)}</div><small class="text-secondary">โดย ${escapeHtml(s.requestedBy)}</small></div><button class="btn btn-sm btn-outline-danger" title="ลบออกจากคิว">✕</button>`;
+      el.querySelector('button').onclick = async () => {
+        try {
+          await apiCall('removeQueuedSong', { roomCode: ROOM, id: s.id });
+          refresh();
+        } catch (err) { showError(err); }
+      };
+      box.appendChild(el);
+    });
+  }
+
+  // ==================== REMOTE FUNCTIONS ====================
+  async function remoteSearch() {
+    const q = document.getElementById('rQuery').value.trim();
+    if (!q) return;
+    const b = document.getElementById('rResults');
+    b.textContent = 'กำลังค้นหา...';
+    try {
+      const items = await apiCall('searchSongs', { query: q, karaokeOnly: document.getElementById('rOnly').checked });
+      b.innerHTML = '';
+      if (!items.length) { b.textContent = 'ไม่พบเพลง'; return; }
+      items.forEach(s => {
+        const d = document.createElement('div');
+        d.className = 'song-item';
+        d.innerHTML = `<img src="${escapeHtml(s.thumbnail)}"><div class="flex-grow-1"><div class="song-title">${escapeHtml(s.title)}</div><small class="text-secondary">${escapeHtml(s.channel)}</small></div><button class="btn btn-sm btn-gradient">＋</button>`;
+        d.querySelector('button').onclick = async () => {
+          const btn = d.querySelector('button');
+          btn.disabled = true;
+          try {
+            await apiCall('addSong', {
+              roomCode: ROOM, song: s,
+              requestedBy: document.getElementById('rNickname').value || 'ผู้ร่วมสนุก'
+            });
+            btn.textContent = '✓';
+            remoteRefresh();
+          } catch (err) { btn.disabled = false; showError(err); }
+        };
+        b.appendChild(d);
+      });
+    } catch (e) { b.textContent = ''; showError(e); }
+  }
+
+  async function remoteCmd(a) {
+    try {
+      await apiCall('controlRoom', { roomCode: ROOM, cmd: a });
+      document.getElementById('rStatus').textContent = 'ส่งคำสั่งแล้ว: ' + a;
+    } catch (e) { showError(e); }
+  }
+
+  async function remoteRefresh() {
+    if (!ROOM) return;
+    try {
+      const s = await apiCall('getRoomState', { roomCode: ROOM });
+      const b = document.getElementById('rQueue');
+      b.innerHTML = '';
+      if (!s.queue.length) {
+        b.innerHTML = '<p class="text-secondary text-center py-2 mb-0">ยังไม่มีเพลงในคิว</p>';
+        return;
+      }
+      s.queue.forEach((x, i) => {
+        const d = document.createElement('div');
+        d.className = 'queue-item';
+        d.innerHTML = `<span class="queue-number">${i + 1}</span><img src="${escapeHtml(x.thumbnail)}"><div class="flex-grow-1"><div class="song-title">${escapeHtml(x.title)}</div><small class="text-secondary">${escapeHtml(x.requestedBy)}</small></div>`;
+        b.appendChild(d);
+      });
+    } catch (e) { console.error(e); }
+  }
+
+  // ==================== SHARED UTILITIES ====================
+  function playCheer(kind) {
+    const ctx = audioCtx || (audioCtx = new (window.AudioContext || window.webkitAudioContext)());
+    const patterns = {
+      cheer_clap: [{ f: 180, d: .08 }, { f: 220, d: .08 }, { f: 190, d: .08 }],
+      cheer_yeah: [{ f: 660, d: .15 }, { f: 880, d: .2 }, { f: 1040, d: .3 }],
+      cheer_drum: [{ f: 100, d: .22 }, { f: 65, d: .28 }]
+    };
+    let t = ctx.currentTime;
+    (patterns[kind] || []).forEach((p, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.value = p.f;
+      g.gain.setValueAtTime(.0001, t + i * .13);
+      g.gain.exponentialRampToValueAtTime(.25, t + i * .13 + .02);
+      g.gain.exponentialRampToValueAtTime(.0001, t + i * .13 + p.d);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t + i * .13); o.stop(t + i * .13 + p.d + .02);
+    });
+  }
+
+  function setTheme(t) { document.body.dataset.theme = t; localStorage.setItem('kp-theme', t); }
+  function copyRemote() { navigator.clipboard.writeText(REMOTE_URL).then(() => alert('คัดลอกลิงก์รีโมตแล้ว')).catch(() => prompt('คัดลอกลิงก์นี้', REMOTE_URL)); }
+  function toggleFullscreen() { const el = document.querySelector('.player-shell'); if (!document.fullscreenElement) el.requestFullscreen?.(); else document.exitFullscreen?.(); }
+
+  document.getElementById('localFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (localUrl) URL.revokeObjectURL(localUrl);
+    localUrl = URL.createObjectURL(f);
+    const isVideo = f.type.startsWith('video/');
+    document.getElementById('localVideo').classList.toggle('d-none', !isVideo);
+    document.getElementById('localAudio').classList.toggle('d-none', isVideo);
+    const el = document.getElementById(isVideo ? 'localVideo' : 'localAudio');
+    el.src = localUrl; el.play();
+    if (player && player.pauseVideo) player.pauseVideo();
+  });
+
+  function toggleVocal() {
+    const a = document.getElementById('localAudio');
+    if (!a.src) { alert('กรุณาเลือกไฟล์ MP3 ก่อน'); return; }
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!a._source) {
+      try {
+        a._source = audioCtx.createMediaElementSource(a);
+        const split = audioCtx.createChannelSplitter(2), merge = audioCtx.createChannelMerger(2), l = audioCtx.createGain(), r = audioCtx.createGain();
+        r.gain.value = -1;
+        a._source.connect(split); split.connect(l, 0); split.connect(r, 1);
+        l.connect(merge, 0, 0); r.connect(merge, 0, 0);
+        merge.connect(audioCtx.destination);
+        a._vocalGraph = true;
+      } catch (err) { alert('เบราว์เซอร์ไม่รองรับการประมวลผลไฟล์นี้'); return; }
+    }
+    vocalOn = !vocalOn;
+    alert('เปิดการลดเสียงร้องแบบ Center Cancellation แล้ว (ผลขึ้นกับมิกซ์เสียงต้นฉบับ)');
+  }
+
+  function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function showError(e) { alert(e && e.message ? e.message : e); }
+
+  initApp();
+</script>
+</body>
+</html>
