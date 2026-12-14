@@ -246,7 +246,7 @@
   <div class="card kp-card mt-3">
     <div class="card-body">
       <h5>1. เชื่อมต่อ Google Apps Script Web App URL</h5>
-      <p class="text-secondary small">วางลิงก์ Web App ที่ได้จากการ Deploy Google Apps Script (ลงท้ายด้วย <code>/exec</code>) ระบบจะจำค่านี้ไว้ในเบราว์เซอร์และแนบไปกับ QR Code รีโมตให้อัตโนมัติ</p>
+      <p class="text-secondary small">ระบบตั้งค่าเริ่มต้นไว้ให้แล้ว หากต้องการเปลี่ยน URL ใหม่สามารถวางลิงก์ที่ลงท้ายด้วย <code>/exec</code> แล้วกดบันทึก</p>
       <input id="gasUrlInput" type="url" class="form-control mb-2" placeholder="https://script.google.com/macros/s/...../exec">
       <button class="btn btn-gradient" onclick="saveGasUrl()">บันทึก Web App URL</button>
     </div>
@@ -276,8 +276,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-  // *** หากต้องการฝัง Web App URL แบบถาวร ให้ใส่ลิงก์ /exec ตรงนี้ ***
-  const DEFAULT_GAS_URL = "";
+  const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxndC2AJd4B7fJ3O5n3yByydGK2iDT5ucfc8ABcydqAh2a9dpyrkHPTnVJ7htK9ydcr/exec";
 
   const urlParams = new URLSearchParams(window.location.search);
   const PAGE = urlParams.get('page') || 'index';
@@ -289,7 +288,6 @@
   let GAS_URL = localStorage.getItem('kp_gas_url') || DEFAULT_GAS_URL;
   let REMOTE_URL = '', player = null, lastCommandAt = '', currentId = '', pollTimer = null, localUrl = null, audioCtx = null, vocalOn = false;
 
-  // เรียก API ไปยัง Google Apps Script
   async function apiCall(action, payload = {}) {
     if (!GAS_URL) throw new Error('ยังไม่ได้ตั้งค่า Google Apps Script Web App URL กรุณาไปที่หน้าตั้งค่าระบบ (⚙️)');
     const res = await fetch(GAS_URL, {
@@ -302,7 +300,6 @@
     return json.data;
   }
 
-  // เริ่มต้นหน้าเว็บตามโหมด (index / remote / admin)
   function initApp() {
     const savedTheme = localStorage.getItem('kp-theme');
     if (savedTheme) setTheme(savedTheme);
@@ -330,7 +327,6 @@
     }
   }
 
-  // ==================== ADMIN FUNCTIONS ====================
   function saveGasUrl() {
     const u = document.getElementById('gasUrlInput').value.trim();
     if (!u.startsWith('https://script.google.com/')) {
@@ -361,7 +357,6 @@
     } catch (e) { out.textContent = 'ข้อผิดพลาด: ' + e.message; }
   }
 
-  // ==================== HOST FUNCTIONS ====================
   function buildRemoteUrl(roomCode) {
     const base = window.location.origin + window.location.pathname;
     return `${base}?page=remote&room=${roomCode}&api=${encodeURIComponent(GAS_URL)}`;
@@ -453,7 +448,6 @@
       const r = s.room;
       renderQueue(queue);
 
-      // เล่นเพลงแรกอัตโนมัติถ้าห้องว่างอยู่แต่มีคิวเพลงเข้ามา
       if (!r.currentVideoId && queue.length > 0 && r.status === 'idle') {
         const next = await apiCall('claimNextSong', { roomCode: ROOM });
         if (next.videoId) playVideo(next.videoId, next.title, next.requestedBy);
@@ -562,7 +556,6 @@
     });
   }
 
-  // ==================== REMOTE FUNCTIONS ====================
   async function remoteSearch() {
     const q = document.getElementById('rQuery').value.trim();
     if (!q) return;
@@ -619,7 +612,6 @@
     } catch (e) { console.error(e); }
   }
 
-  // ==================== SHARED UTILITIES ====================
   function playCheer(kind) {
     const ctx = audioCtx || (audioCtx = new (window.AudioContext || window.webkitAudioContext)());
     const patterns = {
